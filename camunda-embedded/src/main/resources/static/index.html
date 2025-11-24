@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Onboarding - Camunda Embedded</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1b7648;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #1b7648;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #1b7648;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #1b7648;
+        }
+
+        button {
+            background: #1b7648;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(27, 118, 72, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #1b7648;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-STARTED { background: #e3f2fd; color: #1976d2; }
+        .status-QUESTIONNAIRE_PENDING { background: #fff3e0; color: #f57c00; }
+        .status-OFFER_SENT { background: #f3e5f5; color: #7b1fa2; }
+        .status-AWAITING_CUSTOMER_RESPONSE { background: #fff9c4; color: #f57f17; }
+        .status-COUNTER_OFFER_PENDING { background: #fce4ec; color: #c2185b; }
+        .status-CONTRACT_GENERATED { background: #e8f5e9; color: #388e3c; }
+        .status-COMPLETED { background: #c8e6c9; color: #2e7d32; }
+        .status-REJECTED { background: #ffcdd2; color: #c62828; }
+        .status-TIMEOUT { background: #cfd8dc; color: #455a64; }
+
+        .message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Customer Onboarding - Camunda Embedded</h1>
+
+        <div id="message"></div>
+
+        <div class="card">
+            <h2>Start New Onboarding</h2>
+            <div class="grid">
+                <div class="form-group">
+                    <label for="customerName">Customer Name</label>
+                    <input type="text" id="customerName" placeholder="Enter customer name">
+                </div>
+                <div class="form-group">
+                    <label for="customerType">Customer Type</label>
+                    <select id="customerType">
+                        <option value="REGULAR">Regular</option>
+                        <option value="PREMIUM">Premium</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="salesPersonId">Sales Person ID</label>
+                    <input type="text" id="salesPersonId" placeholder="Enter sales person ID">
+                </div>
+            </div>
+            <button onclick="startOnboarding()">Start Onboarding</button>
+        </div>
+
+        <div class="card">
+            <h2>Pending Tasks</h2>
+            <button onclick="loadTasks()">Refresh Tasks</button>
+            <table id="tasksTable">
+                <thead>
+                    <tr>
+                        <th>Task Name</th>
+                        <th>Customer Name</th>
+                        <th>Process ID</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tasksBody">
+                    <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Customer Response</h2>
+            <div class="grid">
+                <div class="form-group">
+                    <label for="customerResponseProcessId">Process Instance ID</label>
+                    <input type="text" id="customerResponseProcessId" placeholder="Enter process instance ID">
+                </div>
+                <div class="form-group">
+                    <label for="responseType">Response Type</label>
+                    <select id="responseType" onchange="toggleCounterOfferFields()">
+                        <option value="ACCEPT">Accept</option>
+                        <option value="REJECT">Reject</option>
+                        <option value="COUNTER_OFFER">Counter Offer</option>
+                    </select>
+                </div>
+                <div class="form-group" id="counterOfferGroup" style="display:none;">
+                    <label for="requestedDiscount">Requested Discount (%)</label>
+                    <input type="number" id="requestedDiscount" placeholder="Enter requested discount">
+                </div>
+            </div>
+            <button onclick="submitCustomerResponse()">Submit Response</button>
+        </div>
+
+        <div class="card">
+            <h2>Active Onboardings</h2>
+            <button onclick="loadOnboardings()">Refresh List</button>
+            <table id="onboardingsTable">
+                <thead>
+                    <tr>
+                        <th>Process ID</th>
+                        <th>Customer Name</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Offer Amount</th>
+                        <th>Discount %</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody id="onboardingsBody">
+                    <tr><td colspan="7" style="text-align:center;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal for completing tasks -->
+    <div id="taskModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+        <div style="background:white; border-radius:10px; max-width:600px; margin:50px auto; padding:30px;">
+            <h2 id="modalTitle" style="margin-bottom:20px;">Complete Task</h2>
+            <div id="modalContent"></div>
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button onclick="submitTaskCompletion()">Submit</button>
+                <button onclick="closeTaskModal()" style="background:#6c757d;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8082/api/onboarding';
+        let currentTaskId = null;
+
+        function showMessage(text, isError = false) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = isError ? 'message message-error' : 'message message-success';
+            messageDiv.textContent = text;
+            messageDiv.style.display = 'block';
+            setTimeout(() => messageDiv.style.display = 'none', 5000);
+        }
+
+        function toggleCounterOfferFields() {
+            const responseType = document.getElementById('responseType').value;
+            document.getElementById('counterOfferGroup').style.display =
+                responseType === 'COUNTER_OFFER' ? 'block' : 'none';
+        }
+
+        async function startOnboarding() {
+            const customerName = document.getElementById('customerName').value;
+            const customerType = document.getElementById('customerType').value;
+            const salesPersonId = document.getElementById('salesPersonId').value;
+
+            if (!customerName || !salesPersonId) {
+                showMessage('Please fill in all fields', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customerName, customerType, salesPersonId })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(`Onboarding started! Process ID: ${data.processInstanceId}`);
+                    document.getElementById('customerName').value = '';
+                    document.getElementById('salesPersonId').value = '';
+                    setTimeout(() => {
+                        loadOnboardings();
+                        loadTasks();
+                    }, 1000);
+                } else {
+                    showMessage(data.error || 'Failed to start onboarding', true);
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, true);
+            }
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch(`${API_BASE}/tasks`);
+                const tasks = await response.json();
+
+                const tbody = document.getElementById('tasksBody');
+
+                if (tasks.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">No pending tasks</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = tasks.map(task => `
+                    <tr>
+                        <td>${task.taskName}</td>
+                        <td>${task.customerName || '-'}</td>
+                        <td><small>${task.processInstanceId}</small></td>
+                        <td><small>${new Date(task.created).toLocaleString()}</small></td>
+                        <td><button onclick="openTaskModal('${task.taskId}', '${task.taskName}', ${JSON.stringify(task.variables).replace(/"/g, '&quot;')})">Complete</button></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('tasksBody').innerHTML =
+                    `<tr><td colspan="5" style="text-align:center;color:red;">Error loading tasks: ${error.message}</td></tr>`;
+            }
+        }
+
+        function openTaskModal(taskId, taskName, variables) {
+            currentTaskId = taskId;
+            document.getElementById('modalTitle').textContent = `Complete: ${taskName}`;
+
+            let modalContent = '';
+
+            if (taskName === 'Complete Questionnaire') {
+                modalContent = `
+                    <div class="form-group">
+                        <label for="modalCompanySize">Company Size</label>
+                        <select id="modalCompanySize">
+                            <option value="SMALL">Small</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LARGE">Large</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="modalAnnualRevenue">Annual Revenue ($)</label>
+                        <input type="number" id="modalAnnualRevenue" placeholder="Enter annual revenue">
+                    </div>
+                    <div class="form-group">
+                        <label for="modalTransactionVolume">Transaction Volume</label>
+                        <input type="number" id="modalTransactionVolume" placeholder="Enter transaction volume">
+                    </div>
+                `;
+            } else if (taskName === 'Review Counter Offer') {
+                modalContent = `
+                    <div class="form-group">
+                        <label for="modalSalesDecision">Decision</label>
+                        <select id="modalSalesDecision" onchange="toggleModalFinalDiscount()">
+                            <option value="ACCEPT">Accept</option>
+                            <option value="REJECT">Reject</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="modalFinalDiscountGroup">
+                        <label for="modalFinalDiscount">Final Discount (%)</label>
+                        <input type="number" id="modalFinalDiscount" placeholder="Enter final discount">
+                    </div>
+                `;
+            }
+
+            document.getElementById('modalContent').innerHTML = modalContent;
+            document.getElementById('taskModal').style.display = 'block';
+        }
+
+        function closeTaskModal() {
+            document.getElementById('taskModal').style.display = 'none';
+            currentTaskId = null;
+        }
+
+        function toggleModalFinalDiscount() {
+            const decision = document.getElementById('modalSalesDecision').value;
+            document.getElementById('modalFinalDiscountGroup').style.display =
+                decision === 'ACCEPT' ? 'block' : 'none';
+        }
+
+        async function submitTaskCompletion() {
+            if (!currentTaskId) return;
+
+            const modalTitle = document.getElementById('modalTitle').textContent;
+            let variables = {};
+
+            if (modalTitle.includes('Complete Questionnaire')) {
+                variables.companySize = document.getElementById('modalCompanySize').value;
+                variables.annualRevenue = parseInt(document.getElementById('modalAnnualRevenue').value);
+                variables.transactionVolume = parseInt(document.getElementById('modalTransactionVolume').value);
+
+                if (!variables.annualRevenue || !variables.transactionVolume) {
+                    showMessage('Please fill in all fields', true);
+                    return;
+                }
+            } else if (modalTitle.includes('Review Counter Offer')) {
+                variables.salesDecision = document.getElementById('modalSalesDecision').value;
+                if (variables.salesDecision === 'ACCEPT') {
+                    variables.finalDiscount = parseInt(document.getElementById('modalFinalDiscount').value);
+                    if (!variables.finalDiscount) {
+                        showMessage('Please enter final discount', true);
+                        return;
+                    }
+                }
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/tasks/${currentTaskId}/complete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(variables)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('Task completed successfully!');
+                    closeTaskModal();
+                    setTimeout(() => {
+                        loadTasks();
+                        loadOnboardings();
+                    }, 1000);
+                } else {
+                    showMessage(data.error || 'Failed to complete task', true);
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, true);
+            }
+        }
+
+        async function submitCustomerResponse() {
+            const processInstanceId = document.getElementById('customerResponseProcessId').value;
+            const responseType = document.getElementById('responseType').value;
+            const requestedDiscount = document.getElementById('requestedDiscount').value;
+
+            if (!processInstanceId) {
+                showMessage('Please enter process instance ID', true);
+                return;
+            }
+
+            if (responseType === 'COUNTER_OFFER' && !requestedDiscount) {
+                showMessage('Please enter requested discount', true);
+                return;
+            }
+
+            try {
+                const payload = { processInstanceId, responseType };
+                if (responseType === 'COUNTER_OFFER') {
+                    payload.requestedDiscount = parseFloat(requestedDiscount);
+                }
+
+                const response = await fetch(`${API_BASE}/customer-response`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage('Customer response submitted successfully!');
+                    document.getElementById('customerResponseProcessId').value = '';
+                    document.getElementById('requestedDiscount').value = '';
+                    setTimeout(() => {
+                        loadOnboardings();
+                        loadTasks();
+                    }, 1000);
+                } else {
+                    showMessage(data.error || 'Failed to submit customer response', true);
+                }
+            } catch (error) {
+                showMessage('Error: ' + error.message, true);
+            }
+        }
+
+        async function loadOnboardings() {
+            try {
+                const response = await fetch(`${API_BASE}/list`);
+                const onboardings = await response.json();
+
+                const tbody = document.getElementById('onboardingsBody');
+
+                if (onboardings.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No onboardings found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = onboardings.map(onboarding => `
+                    <tr>
+                        <td><small>${onboarding.workflowId}</small></td>
+                        <td>${onboarding.customerName}</td>
+                        <td>${onboarding.customerType}</td>
+                        <td><span class="status status-${onboarding.status}">${onboarding.status}</span></td>
+                        <td>${onboarding.offerAmount ? '$' + onboarding.offerAmount.toFixed(2) : '-'}</td>
+                        <td>${onboarding.discountPercentage ? onboarding.discountPercentage + '%' : '-'}</td>
+                        <td><small>${new Date(onboarding.createdAt).toLocaleString()}</small></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                document.getElementById('onboardingsBody').innerHTML =
+                    `<tr><td colspan="7" style="text-align:center;color:red;">Error loading onboardings: ${error.message}</td></tr>`;
+            }
+        }
+
+        // Load data on page load
+        loadOnboardings();
+        loadTasks();
+            </script>
+</body>
+</html>

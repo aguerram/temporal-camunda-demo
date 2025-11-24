@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="definitions" name="Discount Rules" namespace="http://camunda.org/schema/1.0/dmn">
+  <decision id="discount-decision" name="Calculate Discount">
+    <decisionTable id="decisionTable">
+      <input id="input1" label="Customer Type" camunda:inputVariable="customerType">
+        <inputExpression id="inputExpression1" typeRef="string">
+          <text>customerType</text>
+        </inputExpression>
+      </input>
+      <input id="input2" label="Annual Revenue" camunda:inputVariable="annualRevenue">
+        <inputExpression id="inputExpression2" typeRef="long">
+          <text>annualRevenue</text>
+        </inputExpression>
+      </input>
+      <input id="input3" label="Transaction Volume" camunda:inputVariable="transactionVolume">
+        <inputExpression id="inputExpression3" typeRef="long">
+          <text>transactionVolume</text>
+        </inputExpression>
+      </input>
+      <output id="output1" label="Discount Percentage" name="discountPercentage" typeRef="long"/>
+
+      <!-- Rule 1: Premium + High Revenue + High Transactions = 25% -->
+      <rule id="rule1">
+        <inputEntry id="inputEntry1_1">
+          <text>"PREMIUM"</text>
+        </inputEntry>
+        <inputEntry id="inputEntry1_2">
+          <text>&gt; 1000000</text>
+        </inputEntry>
+        <inputEntry id="inputEntry1_3">
+          <text>&gt; 1000</text>
+        </inputEntry>
+        <outputEntry id="outputEntry1">
+          <text>25</text>
+        </outputEntry>
+      </rule>
+
+      <!-- Rule 2: Premium + Medium Revenue + Medium Transactions = 20% -->
+      <rule id="rule2">
+        <inputEntry id="inputEntry2_1">
+          <text>"PREMIUM"</text>
+        </inputEntry>
+        <inputEntry id="inputEntry2_2">
+          <text>&gt; 500000</text>
+        </inputEntry>
+        <inputEntry id="inputEntry2_3">
+          <text>&gt; 500</text>
+        </inputEntry>
+        <outputEntry id="outputEntry2">
+          <text>20</text>
+        </outputEntry>
+      </rule>
+
+      <!-- Rule 3: Regular + High Transactions = 15% -->
+      <rule id="rule3">
+        <inputEntry id="inputEntry3_1">
+          <text>"REGULAR"</text>
+        </inputEntry>
+        <inputEntry id="inputEntry3_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="inputEntry3_3">
+          <text>&gt; 1000</text>
+        </inputEntry>
+        <outputEntry id="outputEntry3">
+          <text>15</text>
+        </outputEntry>
+      </rule>
+
+      <!-- Rule 4: Default = 10% -->
+      <rule id="rule4">
+        <inputEntry id="inputEntry4_1">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="inputEntry4_2">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="inputEntry4_3">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="outputEntry4">
+          <text>10</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

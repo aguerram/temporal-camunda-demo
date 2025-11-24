@@ -1,459 +1,247 @@
-# Camunda Platform 8 vs Temporal - Demo Comparison
+# Customer Onboarding Workflow: Three Implementation Approaches
 
-A comprehensive comparison demo between Camunda Platform 8 and Temporal workflow engines, implementing a sales qualification process for a banking solution.
+This project demonstrates and compares three different approaches to implementing a customer onboarding workflow system with questionnaires, offers, and counter-offers.
 
-## Overview
+## Three Implementations
 
-This project demonstrates the same business process implemented in both **Camunda Platform 8** and **Temporal**, allowing for a side-by-side comparison of:
+### 1. Temporal Only (`temporal-only/`)
+Pure Temporal workflows with Java/Spring Boot. Workflow orchestration and business logic in code.
 
-- Development experience
-- Deployment complexity
-- Monitoring capabilities
-- Performance characteristics
-- Operational overhead
+**Port:** 8080
+**Temporal UI:** http://localhost:8081
 
-### Business Scenario
+### 2. Camunda Embedded (`camunda-embedded/`)
+Camunda BPMN engine embedded in Spring Boot. Visual process modeling with BPMN and DMN.
 
-A bank wants to sell transaction monitoring and POS solutions to companies. The sales qualification process:
+**Port:** 8082
 
-1. Receives customer information (company name, revenue, employees, interests)
-2. Evaluates qualification criteria:
-   - Must be a current banking customer
-   - Must show interest in at least one solution
-   - Annual revenue ≥ $500,000
-   - Number of employees ≥ 50
-3. Sends contract email if qualified
-4. Sends regret email if not qualified
+### 3. Temporal + DMN (`temporal-dmn/`)
+Hybrid approach combining Temporal workflows with Camunda DMN for business rules.
 
----
-
-## Architecture
-
-### Project Structure
-
-```
-camunda-temporal/
-├── common/                          # Shared models and services
-│   └── src/main/java/com/demo/common/
-│       ├── model/                   # Domain models
-│       └── service/                 # Business logic services
-├── camunda-impl/                    # Camunda Platform 8 implementation
-│   ├── src/main/java/com/demo/camunda/
-│   │   ├── controller/              # Spring MVC controllers
-│   │   ├── service/                 # Workflow service
-│   │   └── worker/                  # Zeebe job workers
-│   └── src/main/resources/
-│       ├── processes/               # BPMN process definitions
-│       └── templates/               # Thymeleaf templates
-├── temporal-impl/                   # Temporal implementation
-│   ├── src/main/java/com/demo/temporal/
-│   │   ├── activity/                # Temporal activities
-│   │   ├── config/                  # Temporal configuration
-│   │   ├── controller/              # Spring MVC controllers
-│   │   ├── service/                 # Workflow service
-│   │   └── workflow/                # Temporal workflow definitions
-│   └── src/main/resources/
-│       └── templates/               # Thymeleaf templates
-├── docker-compose.yml               # Complete infrastructure setup
-├── COMPARISON.md                    # Detailed comparison analysis
-└── README.md                        # This file
-```
-
-### Technologies Used
-
-- **Java 21** - Programming language
-- **Spring Boot 3.3.5** - Application framework
-- **Thymeleaf** - Web template engine
-- **Camunda Platform 8.6.3** - Workflow engine (Zeebe)
-- **Temporal 1.25.2** - Workflow engine
-- **Maven** - Build tool
-- **Docker & Docker Compose** - Containerization
-
----
+**Port:** 8084
+**Temporal UI:** http://localhost:8083
 
 ## Quick Start
 
 ### Prerequisites
 
-- **Docker** and **Docker Compose** installed
-- **Java 21** (for local development)
-- **Maven 3.9+** (for local development)
-- At least **4GB RAM** available for Docker
+- **Docker Desktop** installed and running
+- **Java 21+** (`java -version`)
+- **Maven** (`mvn -version`)
+- At least **8GB RAM** available for Docker
 
-### Running the Complete Demo
+### Running Each Implementation
 
-1. **Clone the repository**:
-   ```bash
-   git clone <repository-url>
-   cd camunda-temporal
-   ```
-
-2. **Start all services**:
-   ```bash
-   docker-compose up -d
-   ```
-
-   This will start:
-   - Camunda Platform 8 (Zeebe + Operate + Elasticsearch)
-   - Temporal (Server + UI + PostgreSQL)
-   - Both Spring Boot applications
-
-3. **Wait for services to be ready** (~2-3 minutes):
-   ```bash
-   # Check service health
-   docker-compose ps
-
-   # Watch logs
-   docker-compose logs -f
-   ```
-
-4. **Access the applications**:
-
-   | Service | URL | Description |
-   |---------|-----|-------------|
-   | **Camunda App** | http://localhost:8080 | Sales qualification form (Camunda) |
-   | **Temporal App** | http://localhost:8081 | Sales qualification form (Temporal) |
-   | **Camunda Operate** | http://localhost:8090 | Process monitoring UI |
-   | **Temporal UI** | http://localhost:8088 | Workflow monitoring UI |
-   | **Elasticsearch** | http://localhost:9200 | Search engine (Camunda backend) |
-   | **PostgreSQL** | localhost:5432 | Database (Temporal backend) |
-
-5. **Stop all services**:
-   ```bash
-   docker-compose down
-   ```
-
----
-
-## Testing the Workflows
-
-### Scenario 1: Qualified Customer
-
-1. Navigate to either http://localhost:8080 (Camunda) or http://localhost:8081 (Temporal)
-2. Fill out the form:
-   - **Company Name**: Acme Corp
-   - **Contact Email**: sales@acme.com
-   - **Annual Revenue**: 1000000
-   - **Number of Employees**: 100
-   - **Interested in Online Monitoring**: ✓ (checked)
-   - **Currently a Banking Customer**: ✓ (checked)
-3. Submit the form
-4. Check the application logs to see the contract email being "sent"
-5. Monitor the workflow execution in:
-   - **Camunda**: http://localhost:8090
-   - **Temporal**: http://localhost:8088
-
-### Scenario 2: Not Qualified Customer (Low Revenue)
-
-1. Navigate to the form
-2. Fill out:
-   - **Company Name**: Small Business Inc
-   - **Contact Email**: info@smallbiz.com
-   - **Annual Revenue**: 100000 (below threshold)
-   - **Number of Employees**: 10 (below threshold)
-   - **Interested in POS**: ✓ (checked)
-   - **Currently a Banking Customer**: ✓ (checked)
-3. Submit and observe the regret email in logs
-
-### Scenario 3: Not a Current Customer
-
-1. Navigate to the form
-2. Fill out with all criteria met EXCEPT:
-   - **Currently a Banking Customer**: ☐ (unchecked)
-3. Submit and observe immediate rejection
-
----
-
-## Viewing Logs
-
-### All Services
-```bash
-docker-compose logs -f
-```
-
-### Specific Service
-```bash
-docker-compose logs -f camunda-app
-docker-compose logs -f temporal-app
-docker-compose logs -f zeebe
-docker-compose logs -f temporal
-```
-
-### Email Mock Service Output
-
-Both implementations log "sent emails" to the console:
-
-```
-======================================
-SENDING CONTRACT EMAIL
-To: sales@acme.com
-Company: Acme Corp
-Subject: Congratulations! Your Service Contract is Ready
-Body: Dear Acme Corp...
-======================================
-```
-
----
-
-## Development
-
-### Building Locally
-
-1. **Build all modules**:
-   ```bash
-   mvn clean install
-   ```
-
-2. **Build specific module**:
-   ```bash
-   mvn clean install -pl camunda-impl -am
-   mvn clean install -pl temporal-impl -am
-   ```
-
-### Running Locally (Without Docker)
-
-#### Prerequisites
-
-You need to run the workflow engines locally:
-
-**For Camunda:**
-```bash
-# Start Zeebe and Elasticsearch
-docker-compose up -d zeebe elasticsearch operate
-```
-
-**For Temporal:**
-```bash
-# Start Temporal and PostgreSQL
-docker-compose up -d temporal postgresql temporal-ui
-```
-
-#### Running Camunda Implementation
+Each implementation has its own directory with:
+- `start.sh` - Starts Docker services, builds, and runs the application
+- `test.sh` - Runs automated tests against the API
+- `README.md` - Specific instructions for that implementation
 
 ```bash
-cd camunda-impl
-mvn spring-boot:run
+# Temporal Only
+cd temporal-only
+./start.sh
+
+# In another terminal
+./test.sh
+
+# Camunda Embedded
+cd camunda-embedded
+./start.sh
+./test.sh
+
+# Temporal + DMN
+cd temporal-dmn
+./start.sh
+./test.sh
 ```
 
-Access at: http://localhost:8080
+## Project Structure
 
-#### Running Temporal Implementation
-
-```bash
-cd temporal-impl
-mvn spring-boot:run
+```
+.
+├── temporal-only/          # Pure Temporal implementation
+│   ├── src/
+│   ├── docker-compose.yml
+│   ├── start.sh
+│   ├── test.sh
+│   └── README.md
+│
+├── camunda-embedded/       # Camunda embedded implementation
+│   ├── src/
+│   ├── docker-compose.yml
+│   ├── start.sh
+│   ├── test.sh
+│   └── README.md
+│
+├── temporal-dmn/           # Temporal + DMN hybrid
+│   ├── src/
+│   ├── docker-compose.yml
+│   ├── start.sh
+│   ├── test.sh
+│   └── README.md
+│
+├── COMPARISON.md           # Detailed comparison of all three
+├── instructions.md         # Original implementation instructions
+└── README.md              # This file
 ```
 
-Access at: http://localhost:8081
+## Workflow Features
 
----
+All three implementations support:
 
-## Monitoring & Administration
+1. **Start Onboarding** - Create a new onboarding workflow
+2. **Questionnaire Submission** - Sales team fills out customer information
+3. **Offer Calculation** - System calculates discount based on business rules
+4. **Customer Response** - Customer can accept, reject, or counter-offer
+5. **Counter-Offer Handling** - Sales team can accept or reject counter-offers
+6. **Contract Generation** - Final contract generated on acceptance
 
-### Camunda Operate
+## Business Rules
 
-**URL**: http://localhost:8090
+All implementations use the same discount calculation rules:
 
-**Features**:
-- Visual BPMN process tracking
-- Process instance search and filtering
-- Incident management
-- Variable inspection and modification
-- Process statistics
+| Customer Type | Annual Revenue | Transaction Volume | Discount |
+|--------------|----------------|-------------------|----------|
+| PREMIUM | > $1M | > 1000 | 25% |
+| PREMIUM | > $500K | > 500 | 20% |
+| REGULAR | - | > 1000 | 15% |
+| Any | - | - | 10% (default) |
 
-**How to Use**:
-1. Submit a form at http://localhost:8080
-2. Navigate to Operate
-3. Click on "sales-qualification-process"
-4. See running and completed instances
-5. Click on an instance to see detailed execution flow
+**Implementation:**
+- **Temporal Only**: Java code
+- **Camunda Embedded**: DMN decision table
+- **Temporal + DMN**: DMN decision table called from Temporal activity
 
-### Temporal UI
+## Web UIs
 
-**URL**: http://localhost:8088
+Each implementation includes a simple web interface:
 
-**Features**:
-- Workflow execution history
-- Search workflows by ID or attributes
-- Workflow stack traces and failures
-- Activity execution details
-- Query capability
+- **Temporal Only**: http://localhost:8080
+- **Camunda Embedded**: http://localhost:8082
+- **Temporal + DMN**: http://localhost:8084
 
-**How to Use**:
-1. Submit a form at http://localhost:8081
-2. Navigate to Temporal UI
-3. Select the "default" namespace
-4. See workflow executions
-5. Click on a workflow ID to see detailed history
+Features:
+- Start new onboarding
+- Submit questionnaires
+- Send customer responses
+- Handle counter-offers
+- View all active onboardings
 
----
+## Comparison
 
-## Configuration
+See [COMPARISON.md](COMPARISON.md) for a detailed comparison including:
 
-### Camunda Configuration
+- Architecture diagrams
+- Feature comparison matrix
+- Performance benchmarks
+- Code comparisons
+- When to use each approach
+- Real-world use cases
 
-**File**: `camunda-impl/src/main/resources/application.yml`
+## Key Differences
 
-Key settings:
-```yaml
-camunda:
-  client:
-    zeebe:
-      gateway-address: localhost:26500  # Zeebe broker address
-      default-job-worker-timeout: PT10M # Worker timeout
-```
+| Aspect | Temporal Only | Camunda Embedded | Temporal + DMN |
+|--------|--------------|------------------|----------------|
+| **Workflow** | Code (Java) | BPMN (XML) | Code (Java) |
+| **Business Rules** | Code (Java) | DMN (XML) | DMN (XML) |
+| **Infrastructure** | Temporal + PostgreSQL | PostgreSQL only | Temporal + PostgreSQL |
+| **Memory** | ~1.5GB | ~800MB | ~1.6GB |
+| **Complexity** | Medium | Low | High |
+| **Best For** | Developers | Business Users | Hybrid Teams |
 
-### Temporal Configuration
+## Testing
 
-**File**: `temporal-impl/src/main/resources/application.yml`
+Each implementation includes:
 
-Key settings:
-```yaml
-temporal:
-  service-url: localhost:7233           # Temporal server address
-  namespace: default                    # Temporal namespace
-  task-queue: sales-qualification-queue # Task queue name
-```
+1. **Automated Tests** (`test.sh`):
+   - Creates multiple onboardings
+   - Submits questionnaires
+   - Tests accept/reject/counter-offer flows
+   - Verifies database state
 
----
+2. **Manual Testing** (via Web UI):
+   - Interactive testing through browser
+   - Real-time status updates
+   - Visual feedback
+
+3. **Workflow Monitoring**:
+   - **Temporal implementations**: Use Temporal UI to see workflow history
+   - **Camunda implementation**: Use REST API or custom UI
 
 ## Troubleshooting
 
-### Services Not Starting
-
+### Services won't start
 ```bash
-# Check Docker resources
-docker stats
+# Check if ports are in use
+lsof -i :8080
+lsof -i :8081
+lsof -i :8082
 
-# Ensure at least 4GB RAM is allocated to Docker
-# Restart Docker daemon if needed
+# Stop conflicting processes or change ports in application.yml
 ```
 
-### Port Conflicts
-
-If ports are already in use, modify `docker-compose.yml`:
-
-```yaml
-# Example: Change Camunda app port
-services:
-  camunda-app:
-    ports:
-      - "8082:8080"  # Changed from 8080 to 8082
-```
-
-### Elasticsearch Issues
-
+### Application won't connect to Temporal
 ```bash
-# Increase vm.max_map_count on Linux
-sudo sysctl -w vm.max_map_count=262144
+# Verify Temporal is running
+docker ps | grep temporal
 
-# Make it permanent
-echo "vm.max_map_count=262144" | sudo tee -a /etc/sysctl.conf
+# Check Temporal logs
+docker logs <temporal_container_id>
+
+# Test connection
+telnet localhost 7233
 ```
 
-### Workflow Not Executing
-
-**Camunda**:
-1. Check if Zeebe is running: `docker-compose logs zeebe`
-2. Verify process is deployed: Check Operate UI
-3. Check worker is running: Look for "JobWorker" logs in camunda-app
-
-**Temporal**:
-1. Check if Temporal server is running: `docker-compose logs temporal`
-2. Verify worker is started: Look for "Started workers" in temporal-app logs
-3. Check workflow registration: Look for "Registered workflow" logs
-
-### Viewing Container Logs
-
+### Database connection fails
 ```bash
-# Real-time logs
-docker-compose logs -f [service-name]
+# Check PostgreSQL is running
+docker ps | grep postgres
 
-# Last 100 lines
-docker-compose logs --tail=100 [service-name]
+# Test connection
+docker exec -it <postgres_container> psql -U postgres
 
-# Specific timestamp range
-docker-compose logs --since 10m [service-name]
+# Verify credentials in application.yml match docker-compose.yml
 ```
 
----
-
-## Performance Testing
-
-### Simple Load Test with curl
-
-**Camunda**:
+### Build fails
 ```bash
-for i in {1..10}; do
-  curl -X POST http://localhost:8080/submit \
-    -H "Content-Type: application/x-www-form-urlencoded" \
-    -d "companyName=Company$i&contactEmail=test$i@example.com&annualRevenue=1000000&numberOfEmployees=100&interestedInOnlineMonitoring=true&isCurrentCustomer=true"
-done
+# Check Java version
+java -version  # Must be 21+
+
+# Clean and rebuild
+mvn clean install -DskipTests
+
+# Check for dependency issues
+mvn dependency:tree
 ```
 
-**Temporal**:
-```bash
-for i in {1..10}; do
-  curl -X POST http://localhost:8081/submit \
-    -H "Content-Type: application/x-www-form-urlencoded" \
-    -d "companyName=Company$i&contactEmail=test$i@example.com&annualRevenue=1000000&numberOfEmployees=100&interestedInOnlineMonitoring=true&isCurrentCustomer=true"
-done
-```
+## Next Steps
 
----
+1. **Run all three** implementations
+2. **Compare** the developer experience
+3. **Show UIs** to stakeholders
+4. **Read** [COMPARISON.md](COMPARISON.md) for detailed analysis
+5. **Choose** the approach that fits your needs
 
-## Comparison Summary
+## Resources
 
-For a detailed comparison, see [COMPARISON.md](./COMPARISON.md)
-
-### Quick Takeaways
-
-| Aspect | Camunda Platform 8 | Temporal |
-|--------|-------------------|----------|
-| **Approach** | BPMN visual modeling | Code-first workflows |
-| **Best For** | Business-IT collaboration | Developer teams |
-| **Deployment** | More complex (4+ services) | Simpler (3 services) |
-| **Operations** | Elasticsearch expertise needed | Standard PostgreSQL |
-| **Learning Curve** | BPMN + Zeebe API | Temporal programming model |
-| **Monitoring** | Excellent visual tracking | Excellent debugging tools |
-
----
-
-## Additional Resources
-
-### Camunda
-- [Official Documentation](https://docs.camunda.io/)
-- [BPMN 2.0 Tutorial](https://camunda.com/bpmn/)
-- [Camunda Modeler](https://camunda.com/download/modeler/)
-- [Community Forum](https://forum.camunda.io/)
-
-### Temporal
-- [Official Documentation](https://docs.temporal.io/)
-- [Java SDK Guide](https://docs.temporal.io/dev-guide/java)
-- [Temporal University](https://learn.temporal.io/)
-- [Community Slack](https://temporal.io/slack)
-
----
+- [Temporal Documentation](https://docs.temporal.io/)
+- [Camunda Documentation](https://docs.camunda.org/)
+- [DMN Specification](https://www.omg.org/dmn/)
+- [BPMN Specification](https://www.omg.org/bpmn/)
 
 ## License
 
-This demo project is provided for educational and evaluation purposes.
-
----
-
-## Contributing
-
-This is a demo project. For production implementations, please refer to the official documentation of Camunda and Temporal.
-
----
+This project is provided as-is for educational and evaluation purposes.
 
 ## Support
 
-For issues with this demo:
-- Check the troubleshooting section above
-- Review logs with `docker-compose logs`
-- Ensure Docker has sufficient resources (4GB+ RAM)
+For questions or issues:
+1. Check the troubleshooting section above
+2. Review individual README files in each implementation directory
+3. Consult the COMPARISON.md for architectural guidance
 
-For platform-specific questions:
-- Camunda: https://forum.camunda.io/
-- Temporal: https://temporal.io/slack
+---
+
+**Happy Workflow Building!** 🚀

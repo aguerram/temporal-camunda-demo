@@ -1,0 +1,47 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: onboarding-camunda
+  web:
+    resources:
+      static-locations: classpath:/static/
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/onboarding
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+camunda:
+  bpm:
+    admin-user:
+      id: demo
+      password: demo
+      firstName: Demo
+      lastName: User
+    filter:
+      create: All tasks
+    authorization:
+      enabled: false
+    job-execution:
+      enabled: true
+    database:
+      schema-update: true
+    auto-deployment-enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.bank.onboarding: INFO
+    org.camunda: INFO
