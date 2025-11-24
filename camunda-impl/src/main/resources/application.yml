@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: camunda-sales-qualification
+  thymeleaf:
+    cache: false
+
+camunda:
+  client:
+    zeebe:
+      gateway-address: localhost:26500
+      plain-text-connection-enabled: true
+      max-jobs-active: 32
+      default-job-worker-max-jobs-active: 32
+      default-job-worker-name: camunda-worker
+      default-job-worker-timeout: PT10M
+      default-job-timeout: PT10M
+
+logging:
+  level:
+    root: INFO
+    com.demo: DEBUG
+    io.camunda: INFO
